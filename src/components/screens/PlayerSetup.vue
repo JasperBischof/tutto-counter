@@ -1,71 +1,80 @@
 <script lang="ts" setup>
 import type { Player } from "../../types";
 import SectionTitle from "../ui_elements/SectionTitle.vue";
+
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 10;
 
-defineProps<{
-  players: Player[];
-  addPlayer: () => void;
-  removePlayer: (id: string) => void;
-  renamePlayer: (id: string, newName: string) => void;
-  movePlayer: (id: string, direction: "up" | "down") => void;
-  onStart: () => void;
-}>();
+const players = defineModel<Player[]>({ required: true });
+const emit = defineEmits<{ start: [] }>();
+
+function add() {
+  const id = String(Math.max(...players.value.map((p) => Number(p.id))) + 1);
+  players.value = [...players.value, { id, name: "" }];
+}
+
+function remove(id: string) {
+  players.value = players.value.filter((player) => player.id !== id);
+}
+
+function rename(id: string, event: Event) {
+  const name = (event.target as HTMLInputElement).value;
+  players.value = players.value.map((player) =>
+    player.id === id ? { ...player, name } : player,
+  );
+}
+
+function move(index: number, offset: number) {
+  const next = [...players.value];
+  const [player] = next.splice(index, 1);
+  if (player) next.splice(index + offset, 0, player);
+  players.value = next;
+}
 </script>
 
 <template>
-  <section class="flex flex-col flex-1">
-    <SectionTitle :title="'Tutto Counter'" />
-    <ul class="flex flex-col gap-2 flex-1">
-      <li
-        class="flex flex-row gap-1"
-        v-for="player in players"
-        :key="player.id"
-      >
-        <div class="flex flex-col gap-1">
-          <button
-            class="border rounded h-8 w-8"
-            @click="movePlayer(player.id, 'up')"
-          >
-            U
-          </button>
-          <button
-            class="border rounded h-8 w-8"
-            @click="movePlayer(player.id, 'down')"
-          >
-            D
-          </button>
-        </div>
+  <section class="flex flex-1 flex-col gap-2">
+    <SectionTitle title="Tutto Counter" />
+    <ul class="flex flex-1 flex-col gap-2">
+      <li v-for="(player, index) in players" :key="player.id" class="flex gap-1">
+        <button
+          class="w-10 rounded border disabled:opacity-30"
+          aria-label="Move up"
+          :disabled="index === 0"
+          @click="move(index, -1)"
+        >
+          ↑
+        </button>
+        <button
+          class="w-10 rounded border disabled:opacity-30"
+          aria-label="Move down"
+          :disabled="index === players.length - 1"
+          @click="move(index, 1)"
+        >
+          ↓
+        </button>
         <input
-          class="w-full p-2 border rounded"
+          class="min-w-0 flex-1 rounded border p-2"
           type="text"
-          v-model="player.name"
-          @input="renamePlayer(player.id, player.name)"
-          placeholder="Enter player name"
+          :value="player.name"
+          :placeholder="`Player ${index + 1}`"
+          @input="rename(player.id, $event)"
         />
         <button
-          class="p-2 border rounded"
-          @click="removePlayer(player.id)"
+          class="w-10 rounded border disabled:opacity-30"
+          aria-label="Remove player"
           :disabled="players.length <= MIN_PLAYERS"
+          @click="remove(player.id)"
         >
-          Remove
+          ×
         </button>
       </li>
-      <button
-        class="p-2 border rounded"
-        v-if="players.length < MAX_PLAYERS"
-        @click="addPlayer"
-      >
-        Add Player
-      </button>
+      <li v-if="players.length < MAX_PLAYERS">
+        <button class="w-full rounded border p-2" @click="add">Add player</button>
+      </li>
     </ul>
-    <button
-      class="p-2 border rounded"
-      @click="onStart"
-      :disabled="players.length < MIN_PLAYERS"
-    >
-      Start Game
+    <button class="rounded bg-purple-700 p-3 text-white" @click="emit('start')">
+      Start game
     </button>
   </section>
 </template>

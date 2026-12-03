@@ -1,91 +1,104 @@
 <script lang="ts" setup>
-import type { Card, Player } from "../../types";
+import { computed } from "vue";
+import { CARDS, resetsTurn } from "../../gameLogic";
+import type { GameView, Player, ScoredSubturn, Turn } from "../../types";
 
-const props = defineProps<{
-  players: Player[];
-  scores: Record<string, number>;
-  pointsHistory: Record<string, number[]>;
-  cardHistory: Record<string, Card[]>;
-  activePlayerId?: string;
-}>();
+const props = defineProps<{ players: Player[]; view: GameView }>();
 
-const CARD_LABELS: Record<Exclude<Card, null>, string> = {
-  "swap-1000": "+-1000",
-  "insta-win": "insta win",
-  street: "street",
-  firework: "firework",
-  skip: "skip",
-  "double-points": "points x2",
-  "bonus-100": "bonus +100",
-  "bonus-200": "bonus +200",
-  "bonus-300": "bonus +300",
-  "bonus-400": "bonus +400",
-  "bonus-500": "bonus +500",
-  "bonus-600": "bonus +600",
-};
-const highestScore = Math.max(
-  0,
-  ...props.players.map((player) => props.scores[player.id] ?? 0),
-);
-const turnCount = Math.max(
-  0,
-  ...props.players.map((player) => props.pointsHistory[player.id]?.length ?? 0),
-);
-const turns = Array.from({ length: turnCount }, (_, index) => index);
+// Every player has exactly one turn per round, in seat order.
+const rounds = computed(() => {
+  const size = props.players.length;
+  const { turns } = props.view;
+  return Array.from({ length: Math.ceil(turns.length / size) }, (_, round) =>
+    turns.slice(round * size, (round + 1) * size),
+  );
+});
+const highest = computed(() => Math.max(...Object.values(props.view.scores)));
+
+function gainLabel(subturn: ScoredSubturn) {
+  if (subturn.card === "cloverleaf" && subturn.tutto) return "win";
+  return subturn.action === "bust" ? "bust" : `+${subturn.gain}`;
+}
+
+// Lost to a bust or replaced by a later plus/minus card.
+function isLost(turn: Turn, index: number) {
+  return turn.result === "bust"
+    ? turn.subturns[index]?.action !== "bust"
+    : turn.subturns.slice(index + 1).some(resetsTurn);
+}
+
+function resultLabel(turn: Turn) {
+  if (turn.result === "open") return `(${turn.carried})`;
+  return String(turn.deltas[turn.playerId] ?? 0);
+}
+
+// Points a player lost to other players' plus/minus cards in this round.
+function losses(round: Turn[], playerId: string) {
+  return round.reduce(
+    (sum, turn) =>
+      turn.playerId === playerId ? sum : sum + (turn.deltas[playerId] ?? 0),
+    0,
+  );
+}
 </script>
 
 <template>
-  <table class="flex flex-col p-2">
-    <thead class="border-b">
-      <tr class="flex">
-        <th class="flex-1 text-left max-w-16 text-sm">turn#</th>
-        <th
-          class="flex-1 text-right text-sm"
-          v-for="player in props.players"
-          :key="player.id"
-          :class="{ 'text-purple-700': player.id === props.activePlayerId }"
+  <div class="overflow-x-auto">
+    <table class="w-full text-right text-sm">
+      <thead class="border-b">
+        <tr>
+          <th class="p-1 text-left">#</th>
+          <th
+            v-for="player in players"
+            :key="player.id"
+            class="p-1"
+            :class="{
+              'text-purple-700':
+                !view.winners.length && player.id === view.activePlayer.id,
+            }"
+          >
+            {{ player.name }}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          v-for="(round, index) in rounds"
+          :key="index"
+          class="align-top even:bg-slate-100"
         >
-          {{ player.name }}
-        </th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr class="flex" v-for="turn in turns" :key="turn">
-        <td
-          class="flex-1 max-w-16 text-sm"
-          :class="{ 'bg-slate-100': (turn + 1) % 2 === 0 }"
-        >
-          {{ turn + 1 }}
-        </td>
-        <td
-          class="flex-1 flex flex-col text-right text-sm"
-          v-for="player in props.players"
-          :key="player.id"
-          :class="{ 'bg-slate-100': (turn + 1) % 2 === 0 }"
-        >
-          <span>
-            {{ props.pointsHistory[player.id]?.[turn] ?? 0 }}
-          </span>
-          <span class="text-xs text-slate-500">
-            {{ CARD_LABELS[props.cardHistory[player.id]?.[turn]!] }}
-          </span>
-        </td>
-      </tr>
-    </tbody>
-    <tfoot class="border-t">
-      <tr class="flex">
-        <td class="flex-1 font-bold text-left max-w-16 text-sm">total</td>
-        <td
-          class="flex-1 font-bold text-right text-sm"
-          v-for="player in props.players"
-          :key="player.id"
-          :class="{
-            'text-orange-500': props.scores[player.id] === highestScore,
-          }"
-        >
-          {{ props.scores[player.id] ?? 0 }}
-        </td>
-      </tr>
-    </tfoot>
-  </table>
+          <td class="p-1 text-left">{{ index + 1 }}</td>
+          <td v-for="(player, seat) in players" :key="player.id" class="p-1">
+            <template v-if="round[seat]">
+              <strong>{{ resultLabel(round[seat]) }}</strong>
+              <div
+                v-for="(subturn, n) in round[seat].subturns"
+                :key="n"
+                class="text-xs text-slate-500"
+                :class="{ 'line-through': isLost(round[seat], n) }"
+              >
+                {{ CARDS[subturn.card].label }}<span v-if="subturn.tutto"> · tutto</span>: {{ gainLabel(subturn) }}
+              </div>
+            </template>
+            <div v-if="losses(round, player.id)" class="text-xs text-red-700">
+              ±1000: {{ losses(round, player.id) }}
+            </div>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot class="border-t font-bold">
+        <tr>
+          <td class="p-1 text-left">Total</td>
+          <td
+            v-for="player in players"
+            :key="player.id"
+            class="p-1"
+            :class="{ 'text-orange-600': view.scores[player.id] === highest }"
+          >
+            {{ view.scores[player.id] }}
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
 </template>

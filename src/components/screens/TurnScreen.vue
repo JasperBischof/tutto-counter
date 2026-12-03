@@ -1,209 +1,184 @@
 <script lang="ts" setup>
 import { computed, ref } from "vue";
-import type { Card, Player } from "../../types.ts";
+import {
+  CARD_IDS,
+  CARDS,
+  allowedActions,
+  dicePointsError,
+  carriedAfter,
+} from "../../gameLogic";
+import type { Action, CardId, GameView, Player, Subturn } from "../../types";
 import Keypad from "../ui_elements/Keypad.vue";
 import Scoreboard from "./Scoreboard.vue";
 
 const props = defineProps<{
   players: Player[];
-  scores: Record<string, number>;
-  pointsHistory: Record<string, number[]>;
-  cardHistory: Record<string, Card[]>;
-  activePlayerIndex: number;
-  isFinalRound: boolean;
-  onSkip: () => void;
-  onComplete: (points: number, card: Card, reachedTutto: boolean) => void;
+  view: GameView;
+  canUndo: boolean;
 }>();
+const emit = defineEmits<{ submit: [Subturn]; undo: []; quit: [] }>();
 
-const BONUS_CARDS = [
-  "bonus-100",
-  "bonus-200",
-  "bonus-300",
-  "bonus-400",
-  "bonus-500",
-  "bonus-600",
-] as const satisfies readonly Exclude<Card, null>[];
+const TABS = ["turn", "scoreboard"] as const;
+const tab = ref<(typeof TABS)[number]>("turn");
+const card = ref<CardId | null>(null);
+const points = ref(0);
+const tutto = ref(false);
 
-const tab = ref<"turn" | "scoreboard">("turn");
-const digits = ref("");
-const card = ref<Card>(null);
-const step = ref<"entry" | "confirm">("entry");
-const activePlayer = computed(() => props.players[props.activePlayerIndex]);
+const info = computed(() => (card.value ? CARDS[card.value] : null));
+const actions = computed(() =>
+  card.value ? allowedActions(card.value, tutto.value) : [],
+);
+const error = computed(() =>
+  card.value ? dicePointsError(card.value, points.value, tutto.value) : null,
+);
+// Don't complain before the player has entered anything.
+const visibleError = computed(() =>
+  points.value > 0 || tutto.value ? error.value : null,
+);
 
-function setDigits(value: string) {
-  digits.value = value;
+function build(action: Action): Subturn {
+  return {
+    card: card.value!,
+    dicePoints: info.value?.takesDice && action !== "bust" ? points.value : 0,
+    tutto: tutto.value,
+    action,
+  };
 }
 
-function appendDigit(digit: string) {
-  digits.value += digit;
+const total = computed(() => {
+  const { carried } = props.view;
+  if (!card.value || !actions.value.includes("bank")) return carried;
+  return carriedAfter(build("bank"), carried);
+});
+
+function selectCard(id: CardId) {
+  card.value = id;
+  points.value = 0;
+  tutto.value = false;
 }
 
-function chooseCard(value: Exclude<Card, "firework" | null>) {
-  card.value = value;
-  step.value = "confirm";
+function appendDigits(digits: string) {
+  const next = Number(`${points.value}${digits}`);
+  if (next < 100000) points.value = next;
 }
 
-function toggleTag(value: Exclude<Card, null>) {
-  card.value = card.value === value ? null : value;
+function actionLabel(action: Action) {
+  if (action === "continue") return "Play another turn";
+  if (action === "bank") {
+    return card.value === "cloverleaf" ? "Win the game" : `Bank ${total.value}`;
+  }
+  return card.value === "stop" ? "End turn" : "Null – lose this turn";
 }
 
-function submitEntry() {
-  if (digits.value === "") return;
-  props.onComplete(Number(digits.value), card.value, false);
+function submit(action: Action) {
+  if (action !== "bust" && error.value) return;
+  emit("submit", build(action));
 }
 </script>
 
 <template>
-  <section class="flex flex-col flex-1">
-    <!-- tab bar -->
-    <div class="bg-slate-200 flex rounded-full">
+  <section class="flex flex-1 flex-col gap-2">
+    <div class="flex rounded-full bg-slate-200">
       <button
-        class="flex-1 cursor-pointer rounded-full h-12"
-        type="button"
-        :class="{ 'bg-slate-400': tab === 'turn' }"
-        @click="tab = 'turn'"
+        v-for="name in TABS"
+        :key="name"
+        class="h-11 flex-1 rounded-full capitalize"
+        :class="{ 'bg-slate-400': tab === name }"
+        @click="tab = name"
       >
-        turn
-      </button>
-      <button
-        class="flex-1 cursor-pointer rounded-full h-12"
-        type="button"
-        :class="{ 'bg-slate-400': tab === 'scoreboard' }"
-        @click="tab = 'scoreboard'"
-      >
-        scoreboard
+        {{ name }}
       </button>
     </div>
 
-    <p v-if="props.isFinalRound" class="final-round">
-      final round – highest score wins
+    <p v-if="view.finalRound" class="rounded bg-orange-100 p-1 text-center">
+      Final round – highest score wins
     </p>
 
     <Scoreboard
       v-if="tab === 'scoreboard'"
-      :players="props.players"
-      :scores="props.scores"
-      :pointsHistory="props.pointsHistory"
-      :cardHistory="props.cardHistory"
-      :activePlayerId="activePlayer?.id"
+      class="flex-1"
+      :players="players"
+      :view="view"
     />
-    <!-- whole turn screen -->
-    <div v-if="tab === 'turn'" class="flex flex-col flex-1">
-      <!-- turn and score area -->
-      <div class="flex flex-col items-center py-4 flex-1 justify-center">
-        <p class="text-4xl font-bold py-4">{{ activePlayer?.name }}'s turn</p>
+
+    <div v-else class="flex flex-1 flex-col gap-2">
+      <header class="text-center">
+        <h1 class="text-3xl font-bold">{{ view.activePlayer.name }}'s turn</h1>
+        <p class="text-slate-500">
+          Score {{ view.scores[view.activePlayer.id] }}
+          <template v-if="view.subturnNumber > 1">
+            · subturn {{ view.subturnNumber }} ·
+            <strong class="text-purple-700">{{ view.carried }} at risk</strong>
+          </template>
+        </p>
+      </header>
+
+      <div class="grid grid-cols-5 gap-1" role="group" aria-label="Drawn card">
         <button
-          type="button"
-          class="border rounded w-full h-12 text-2xl"
-          @click="setDigits('')"
+          v-for="id in CARD_IDS"
+          :key="id"
+          class="h-10 rounded-full text-sm"
+          :class="[
+            card === id ? 'bg-purple-700 text-white' : 'bg-slate-100',
+            CARDS[id].label.length > 6 ? 'col-span-2' : '',
+          ]"
+          :aria-pressed="card === id"
+          @click="selectCard(id)"
         >
-          {{ digits || "0" }}
+          {{ CARDS[id].label }}
         </button>
       </div>
 
-      <!-- cards stack -->
-      <div id="keypad_and_cardsstack" class="flex flex-1 flex-col gap-2">
-        <div id="card-stack" class="flex gap-2 flex-col">
-          <div class="flex flex-row gap-1">
-            <button
-              type="button"
-              class="text-sm rounded-full px-2 py-1 bg-slate-100 active:bg-slate-200 flex-2"
-              @click="props.onSkip"
-            >
-              skip
-            </button>
-            <button
-              type="button"
-              :class="{ 'bg-slate-400': card === 'firework' }"
-              class="text-sm rounded-full px-2 py-1 bg-slate-100 active:bg-slate-200 flex-1"
-              @click="toggleTag('firework')"
-            >
-              firework
-            </button>
-            <button
-              type="button"
-              :class="{ 'bg-slate-400': card === 'double-points' }"
-              class="text-sm rounded-full px-2 py-1 bg-slate-100 active:bg-slate-200 flex-1"
-              @click="toggleTag('double-points')"
-            >
-              points x2
-            </button>
-          </div>
+      <p v-if="!card || !info" class="p-4 text-center text-slate-500">
+        Choose the drawn card
+      </p>
+      <template v-else>
+        <p class="text-center text-sm text-slate-500">{{ info.hint }}</p>
 
-          <div class="flex flex-row gap-1">
-            <button
-              type="button"
-              class="text-sm rounded-full px-2 py-1 bg-slate-100 active:bg-slate-200 flex-1"
-              @click="chooseCard('swap-1000')"
-            >
-              +-1000
-            </button>
-            <button
-              type="button"
-              class="text-sm rounded-full px-2 py-1 bg-slate-100 active:bg-slate-200 flex-1"
-              @click="chooseCard('street')"
-            >
-              street
-            </button>
-            <button
-              type="button"
-              class="text-sm rounded-full px-2 py-1 bg-slate-100 active:bg-slate-200 flex-1"
-              @click="chooseCard('insta-win')"
-            >
-              insta win
-            </button>
-          </div>
+        <label
+          v-if="info.tuttoLabel"
+          class="flex items-center gap-3 rounded border p-3"
+        >
+          <input v-model="tutto" type="checkbox" class="size-6" />
+          {{ info.tuttoLabel }}
+        </label>
 
-          <div class="flex flex-row gap-1">
-            <button
-              v-for="value in BONUS_CARDS"
-              :key="value"
-              type="button"
-              :class="{ 'bg-slate-400': card === value }"
-              class="text-sm rounded-full px-2 py-1 bg-slate-100 active:bg-slate-200 flex-1"
-              @click="toggleTag(value)"
-            >
-              +{{ value.replace("bonus-", "") }}
-            </button>
-          </div>
-        </div>
-        <Keypad
-          v-if="step === 'entry'"
-          :onDigit="appendDigit"
-          :onSubmit="submitEntry"
-          :submitDisabled="digits === ''"
-        />
-        <!-- confirmation for cards where tutto is necessary -->
-        <div v-else class="h-64">
-          <p class="turn-label">{{ activePlayer?.name }}'s turn</p>
-          <p class="confirm-question">
-            {{
-              card === "insta-win"
-                ? "reached tutto twice in a row?"
-                : card === "street"
-                  ? "reached street?"
-                  : "reached tutto?"
-            }}
+        <template v-if="info.takesDice">
+          <p class="text-center">
+            <span class="text-sm text-slate-500">Dice points </span>
+            <strong class="text-3xl">{{ points }}</strong>
           </p>
+          <Keypad
+            @digits="appendDigits"
+            @backspace="points = Math.floor(points / 10)"
+          />
+        </template>
+        <p v-if="visibleError" role="alert" class="text-center text-sm text-red-700">
+          {{ visibleError }}
+        </p>
 
-          <div class="confirm-actions">
-            <button
-              type="button"
-              class="action-button"
-              @click="props.onComplete(0, card, true)"
-            >
-              yes
-            </button>
-            <button
-              type="button"
-              class="action-button"
-              @click="props.onComplete(0, card, false)"
-            >
-              no
-            </button>
-          </div>
+        <div class="flex gap-2">
+          <button
+            v-for="action in actions"
+            :key="action"
+            class="min-h-12 flex-1 rounded p-2 disabled:opacity-30"
+            :class="
+              action === 'bust' ? 'border border-red-700 text-red-700' : 'bg-purple-700 text-white'
+            "
+            :disabled="action !== 'bust' && error !== null"
+            @click="submit(action)"
+          >
+            {{ actionLabel(action) }}
+          </button>
         </div>
-      </div>
+      </template>
     </div>
+
+    <footer class="mt-auto flex justify-between text-sm">
+      <button class="p-2 disabled:opacity-30" :disabled="!canUndo" @click="emit('undo')">
+        Undo last entry
+      </button>
+      <button class="p-2 text-red-700" @click="emit('quit')">Quit game</button>
+    </footer>
   </section>
 </template>
