@@ -14,6 +14,15 @@ const rounds = computed(() => {
   );
 });
 const highest = computed(() => Math.max(...Object.values(props.view.scores)));
+const ranking = computed(() =>
+  [...props.players].sort(
+    (a, b) => (props.view.scores[b.id] ?? 0) - (props.view.scores[a.id] ?? 0),
+  ),
+);
+
+function isLeader(id: string) {
+  return highest.value > 0 && props.view.scores[id] === highest.value;
+}
 
 function gainLabel(subturn: ScoredSubturn) {
   if (subturn.card === "cloverleaf" && subturn.tutto) return "win";
@@ -43,9 +52,32 @@ function losses(round: Turn[], playerId: string) {
 </script>
 
 <template>
-  <div class="overflow-x-auto">
-    <table class="w-full text-right text-sm">
-      <thead class="border-b">
+  <div>
+    <ol class="mb-3 flex flex-col gap-1.5">
+      <li
+        v-for="player in ranking"
+        :key="player.id"
+        class="panel flex items-center justify-between gap-3 px-4 py-2"
+        :class="{
+          'ring-2 ring-violet-700':
+            !view.winners.length && player.id === view.activePlayer.id,
+        }"
+      >
+        <span class="truncate text-lg font-medium">{{ player.name }}</span>
+        <strong
+          class="text-3xl tabular-nums"
+          :class="{ 'text-violet-700': isLeader(player.id) }"
+        >
+          {{ view.scores[player.id] }}
+        </strong>
+      </li>
+    </ol>
+    <p v-if="!rounds.length" class="p-4 text-center text-stone-600">
+      No turns played yet
+    </p>
+    <div v-else class="panel overflow-x-auto p-2">
+    <table class="w-full text-right tabular-nums">
+      <thead class="border-b border-stone-200">
         <tr>
           <th class="p-1 text-left">#</th>
           <th
@@ -53,7 +85,7 @@ function losses(round: Turn[], playerId: string) {
             :key="player.id"
             class="p-1"
             :class="{
-              'text-purple-700':
+              'text-violet-700':
                 !view.winners.length && player.id === view.activePlayer.id,
             }"
           >
@@ -65,7 +97,7 @@ function losses(round: Turn[], playerId: string) {
         <tr
           v-for="(round, index) in rounds"
           :key="index"
-          class="align-top even:bg-slate-100"
+          class="align-top even:bg-stone-50"
         >
           <td class="p-1 text-left">{{ index + 1 }}</td>
           <td v-for="(player, seat) in players" :key="player.id" class="p-1">
@@ -74,7 +106,7 @@ function losses(round: Turn[], playerId: string) {
               <div
                 v-for="(subturn, n) in round[seat].subturns"
                 :key="n"
-                class="text-xs text-slate-500"
+                class="text-xs text-stone-500"
                 :class="{ 'line-through': isLost(round[seat], n) }"
               >
                 {{ CARDS[subturn.card].label }}<span v-if="subturn.tutto"> · tutto</span>: {{ gainLabel(subturn) }}
@@ -86,19 +118,7 @@ function losses(round: Turn[], playerId: string) {
           </td>
         </tr>
       </tbody>
-      <tfoot class="border-t font-bold">
-        <tr>
-          <td class="p-1 text-left">Total</td>
-          <td
-            v-for="player in players"
-            :key="player.id"
-            class="p-1"
-            :class="{ 'text-orange-600': view.scores[player.id] === highest }"
-          >
-            {{ view.scores[player.id] }}
-          </td>
-        </tr>
-      </tfoot>
     </table>
+    </div>
   </div>
 </template>

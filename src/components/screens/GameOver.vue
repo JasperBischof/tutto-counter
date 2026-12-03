@@ -10,18 +10,25 @@ const emit = defineEmits<{ undo: []; restart: [] }>();
 <template>
   <section class="flex flex-1 flex-col gap-2">
     <SectionTitle title="Game over" />
-    <p class="text-center text-xl">
-      <strong>{{ view.winners.map((p) => p.name).join(" & ") }}</strong>
-      {{ view.winners.length > 1 ? "share the win!" : "wins!" }}
-    </p>
-    <p v-if="view.wonByCloverleaf" class="text-center text-slate-500">
-      Two tuttos with the cloverleaf
-    </p>
+    <div class="rounded-3xl bg-violet-700 p-6 text-center text-white">
+      <p class="text-4xl font-bold wrap-break-word">
+        {{ view.winners.map((p) => p.name).join(" & ") }}
+      </p>
+      <p class="mt-1 text-lg">
+        {{ view.winners.length > 1 ? "share the win!" : "wins!" }}
+      </p>
+      <p v-if="view.wonByCloverleaf" class="mt-2 text-violet-200">
+        Two tuttos with the cloverleaf
+      </p>
+      <p v-else class="mt-2 text-5xl font-bold tabular-nums">
+        {{ view.scores[view.winners[0]!.id] }}
+      </p>
+    </div>
     <Scoreboard class="flex-1" :players="players" :view="view" />
     <div class="flex gap-2">
-      <button class="flex-1 rounded border p-3" @click="emit('undo')">Undo</button>
+      <button class="btn flex-1 bg-white" @click="emit('undo')">Undo</button>
       <button
-        class="flex-1 rounded bg-purple-700 p-3 text-white"
+        class="btn btn-primary flex-1"
         @click="emit('restart')"
       >
         New game

@@ -3,9 +3,38 @@
 @font-face {
   font-family: "SF Pro";
   src: url("./assets/SF-Pro.ttf");
+  font-weight: 100 900;
+  font-display: swap;
 }
 
 * {
-  font-family: "SF Pro";
+  font-family: "SF Pro", system-ui, sans-serif;
   touch-action: manipulation;
+}
+
+body {
+  @apply bg-stone-100 text-stone-900;
+}
+
+button:focus-visible,
+input:focus-visible {
+  @apply outline-2 outline-offset-2 outline-violet-700;
+}
+
+@layer components {
+  .btn {
+    @apply min-h-14 rounded-2xl px-3 py-2 font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-35;
+  }
+  .btn-primary {
+    @apply bg-violet-700 text-white;
+  }
+  .btn-secondary {
+    @apply bg-violet-100 text-violet-900;
+  }
+  .btn-danger {
+    @apply bg-red-100 text-red-800;
+  }
+  .panel {
+    @apply rounded-2xl bg-white shadow-sm;
+  }
 }

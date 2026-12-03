@@ -49,7 +49,7 @@ function quit() {
 </script>
 
 <template>
-  <main class="mx-auto flex min-h-dvh max-w-lg flex-col p-2">
+  <main class="mx-auto flex min-h-dvh max-w-lg flex-col p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
     <PlayerSetup v-if="!game || !view" v-model="players" @start="start" />
     <GameOver
       v-else-if="view.winners.length"

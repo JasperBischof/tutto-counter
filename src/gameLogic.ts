@@ -35,7 +35,7 @@ export const CARDS: Record<CardId, CardInfo> = {
   "bonus-600": bonusCard(600),
   x2: {
     label: "x2",
-    hint: "Tutto: the dice points of this card are doubled. You may stop without a tutto.",
+    hint: "Tutto: dice points x 2. You may stop without a tutto.",
     tuttoLabel: TUTTO,
     takesDice: true,
     bonus: 0,
@@ -49,7 +49,7 @@ export const CARDS: Record<CardId, CardInfo> = {
   },
   fireworks: {
     label: "Fireworks",
-    hint: "Roll until you roll a null, then enter all dice points. Nothing is lost.",
+    hint: "Roll until a null, then enter all points. Nothing is lost.",
     tuttoLabel: TUTTO,
     takesDice: true,
     bonus: 0,
