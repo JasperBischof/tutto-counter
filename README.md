@@ -1,42 +1,17 @@
-# tutto-counter
+# Tutto Counter
 
-This template should help get you started developing with Vue 3 in Vite.
+A mobile-friendly web app that keeps score for the dice and card game **Tutto**. You play with the real cards and dice; the app replaces pen and paper.
 
-## Recommended IDE Setup
+On each turn, you select the drawn card and enter the dice points. The app works out the score, following the rules of the 2024 Abacus edition.
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+## Features
 
-## Recommended Browser Setup
+- 2 to 10 players, with a seating order you can rearrange by drag and drop
+- Support for all card types, including carrying points over several cards in one turn
+- Checks for impossible dice points
+- Scoreboard with the ranking and a history of every round
+- Final round once a player banks their way to 6000 points, and instant wins with the cloverleaf
+- Undo for mistaken entries
+- Games are saved in the browser, so you can close the page and continue later
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
-npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
-npm run dev
-```
-
-### Type-Check, Compile and Minify for Production
-
-```sh
-npm run build
-```
+Tutto Counter is built with Vue, TypeScript and Tailwind CSS. It runs entirely in the browser, without an account or a server.
