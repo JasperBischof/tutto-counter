@@ -18,7 +18,7 @@ Node `^22.18.0 || >=24.12.0`. Pushes to `main` deploy to GitHub Pages via `.gith
 
 ## Code style
 
-- Indent with tabs, not spaces. Existing files still use 2 spaces; use tabs in new code and convert a file only when asked.
+- Indent with tabs, not spaces, in every file. The only exception is YAML (`.github/workflows/`), which does not allow tabs.
 
 ## Architecture
 
