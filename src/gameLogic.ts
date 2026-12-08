@@ -50,7 +50,7 @@ export const CARDS: Record<CardId, CardInfo> = {
 	fireworks: {
 		label: "Fireworks",
 		hint: "Roll until a null, then enter all points. Nothing is lost.",
-		tuttoLabel: TUTTO,
+		tuttoLabel: "",
 		takesDice: true,
 		bonus: 0,
 	},
@@ -104,11 +104,12 @@ export function dicePointsError(
 	if (!CARDS[card].takesDice) return null;
 	if (!Number.isInteger(points) || points < 0 || points % 50 !== 0)
 		return "Dice points must be a multiple of 50.";
+	// Fireworks has no tutto: the player rolls on until a null, so any total counts.
+	if (card === "fireworks") return null;
 	if (tutto && points < MIN_TUTTO)
 		return `A tutto is worth at least ${MIN_TUTTO} dice points.`;
 	if (!tutto && points > MAX_WITHOUT_TUTTO)
 		return `More than ${MAX_WITHOUT_TUTTO} dice points requires a tutto.`;
-	if (card === "fireworks") return null;
 	if (points > MAX_TUTTO)
 		return `One tutto is worth at most ${MAX_TUTTO} dice points.`;
 	if (points === 0) return "Enter the dice points.";

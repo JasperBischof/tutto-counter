@@ -36,8 +36,8 @@ describe("cards", () => {
 		expect(view).toMatchObject({ carried: 2000, subturnNumber: 2, activePlayer: { id: "a" } });
 		expect(view.scores.a).toBe(0);
 	});
-	it("fireworks keeps carried points and can score several tuttos", () => {
-		expect(play(straight("continue"), sub("fireworks", 2600, true, "bank")).scores.a).toBe(4600);
+	it("fireworks keeps carried points and has no tutto limits", () => {
+		expect(play(straight("continue"), sub("fireworks", 2600, false, "bank")).scores.a).toBe(4600);
 		expect(play(straight("continue"), sub("fireworks", 0, false, "bank")).scores.a).toBe(2000);
 	});
 	it("cloverleaf wins immediately regardless of score", () => {
