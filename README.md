@@ -2,6 +2,9 @@
 
 A mobile-friendly web app that keeps score for the dice and card game **Tutto**. You play with the real cards and dice; the app replaces pen and paper.
 
+> [!IMPORTANT]
+> Tutto Counter is an unofficial fan project. It is not affiliated with, endorsed by or connected to Abacus or the creators of Tutto. I made it to keep score when I play Tutto with my friends. Tutto and all related names are the property of their respective owners.
+
 On each turn, you select the drawn card and enter the dice points. The app works out the score, following the rules of the 2024 Abacus edition.
 
 ## Features
