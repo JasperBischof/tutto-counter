@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import { computed, ref } from "vue";
 import {
-	CARD_IDS,
 	CARDS,
 	allowedActions,
 	dicePointsError,
@@ -18,6 +17,14 @@ const props = defineProps<{
 	canUndo: boolean;
 }>();
 const emit = defineEmits<{ submit: [Subturn]; undo: []; quit: [] }>();
+
+// Card picker layout: the five bonus cards share the first row,
+// stop and cloverleaf sit side by side in the last.
+const CARD_ROWS: CardId[][] = [
+	["bonus-200", "bonus-300", "bonus-400", "bonus-500", "bonus-600"],
+	["x2", "fireworks", "plus-minus", "straight"],
+	["stop", "cloverleaf"],
+];
 
 const TABS = ["turn", "scoreboard"] as const;
 const tab = ref<(typeof TABS)[number]>("turn");
@@ -137,19 +144,25 @@ function submit(action: Action) {
 					Which card was drawn?
 				</h2>
 				<div
-					class="grid flex-1 auto-rows-fr grid-cols-6 gap-2"
+					class="flex flex-1 flex-col gap-2"
 					role="group"
 					aria-label="Drawn card"
 				>
-					<button
-						v-for="(id, index) in CARD_IDS"
-						:key="id"
-						class="min-h-16 rounded-2xl text-lg font-bold transition active:scale-95"
-						:class="[CARD_STYLES[id], index < 9 ? 'col-span-2' : 'col-span-3']"
-						@click="selectCard(id)"
+					<div
+						v-for="(row, index) in CARD_ROWS"
+						:key="index"
+						class="flex flex-1 gap-2"
 					>
-						{{ CARDS[id].label }}
-					</button>
+						<button
+							v-for="id in row"
+							:key="id"
+							class="min-h-16 min-w-0 flex-1 rounded-2xl px-1 font-bold transition active:scale-95"
+							:class="[CARD_STYLES[id], row.length === 4 ? 'text-base' : 'text-lg']"
+							@click="selectCard(id)"
+						>
+							{{ CARDS[id].label }}
+						</button>
+					</div>
 				</div>
 			</template>
 
