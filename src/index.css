@@ -1,14 +1,9 @@
 @import "tailwindcss";
-
-@font-face {
-	font-family: "SF Pro";
-	src: url("./assets/SF-Pro.ttf");
-	font-weight: 100 900;
-	font-display: swap;
-}
+/* Geist (SIL Open Font License), self-hosted from npm */
+@import "@fontsource-variable/geist";
 
 * {
-	font-family: "SF Pro", system-ui, sans-serif;
+	font-family: "Geist Variable", system-ui, sans-serif;
 	touch-action: manipulation;
 }
 
