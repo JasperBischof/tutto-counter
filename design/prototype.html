@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tutto Counter Redesign</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@500&display=swap">
+<style>
+/* Layout: a concept page that reads top to bottom on a phone; on wide screens the phone mockups sit side by side. Built from the app's own system: stone neutrals, violet accent, Geist. */
+:root {
+	--bg: #f5f5f4;
+	--surface: #ffffff;
+	--sunken: #e7e5e4;
+	--ink: #1c1917;
+	--muted: #57534e;
+	--faint: #a8a29e;
+	--accent: #7008e7;
+	--accent-ink: #ffffff;
+	--accent-soft: #ede9fe;
+	--accent-soft-ink: #4c1d95;
+	--danger: #b91c1c;
+	--danger-soft: #fee2e2;
+	--warn-soft: #fed7aa;
+	--warn-ink: #7c2d12;
+	--c-bonus: #e0f2fe; --c-bonus-ink: #0c4a6e;
+	--c-x2: #ddd6fe; --c-x2-ink: #4c1d95;
+	--c-stop: #fecaca; --c-stop-ink: #7f1d1d;
+	--c-fire: #fed7aa; --c-fire-ink: #7c2d12;
+	--c-pm: #fde68a; --c-pm-ink: #78350f;
+	--c-str: #99f6e4; --c-str-ink: #134e4a;
+	--c-clover: #86efac; --c-clover-ink: #052e16;
+	--p1: #7008e7; --p2: #0891b2; --p3: #ea580c; --p4: #16a34a; --p5: #db2777;
+	--shadow: 0 1px 2px rgb(28 25 23 / .08);
+	--font: "Geist", "Geist Variable", system-ui, sans-serif;
+	--mono: "Geist Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #0f0d0c; --surface: #1c1917; --sunken: #292524; --ink: #f5f5f4; --muted: #a8a29e; --faint: #57534e;
+		--accent: #8b5cf6; --accent-ink: #ffffff; --accent-soft: #2e1065; --accent-soft-ink: #ddd6fe;
+		--danger: #f87171; --danger-soft: #450a0a; --warn-soft: #431407; --warn-ink: #fed7aa;
+		--c-bonus: #0c2a3d; --c-bonus-ink: #bae6fd; --c-x2: #2e1065; --c-x2-ink: #ddd6fe;
+		--c-stop: #450a0a; --c-stop-ink: #fecaca; --c-fire: #431407; --c-fire-ink: #fed7aa;
+		--c-pm: #422006; --c-pm-ink: #fde68a; --c-str: #042f2e; --c-str-ink: #99f6e4;
+		--c-clover: #052e16; --c-clover-ink: #bbf7d0;
+		--p1: #a78bfa; --p2: #22d3ee; --p3: #fb923c; --p4: #4ade80; --p5: #f472b6;
+		--shadow: 0 0 0 1px rgb(255 255 255 / .06);
+		color-scheme: dark;
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #0f0d0c; --surface: #1c1917; --sunken: #292524; --ink: #f5f5f4; --muted: #a8a29e; --faint: #57534e;
+	--accent: #8b5cf6; --accent-ink: #ffffff; --accent-soft: #2e1065; --accent-soft-ink: #ddd6fe;
+	--danger: #f87171; --danger-soft: #450a0a; --warn-soft: #431407; --warn-ink: #fed7aa;
+	--c-bonus: #0c2a3d; --c-bonus-ink: #bae6fd; --c-x2: #2e1065; --c-x2-ink: #ddd6fe;
+	--c-stop: #450a0a; --c-stop-ink: #fecaca; --c-fire: #431407; --c-fire-ink: #fed7aa;
+	--c-pm: #422006; --c-pm-ink: #fde68a; --c-str: #042f2e; --c-str-ink: #99f6e4;
+	--c-clover: #052e16; --c-clover-ink: #bbf7d0;
+	--p1: #a78bfa; --p2: #22d3ee; --p3: #fb923c; --p4: #4ade80; --p5: #f472b6;
+	--shadow: 0 0 0 1px rgb(255 255 255 / .06);
+	color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+	background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5;
+	padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+	padding-block: 24px 64px;
+}
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.page { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px; }
+.intro { max-width: 68ch; display: flex; flex-direction: column; gap: 12px; }
+.eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+h1 { font-size: clamp(32px, 7vw, 52px); line-height: 1.05; letter-spacing: -.03em; margin: 0; font-weight: 800; text-wrap: balance; }
+h2 { font-size: 26px; letter-spacing: -.02em; margin: 0; line-height: 1.15; text-wrap: balance; }
+h3 { font-size: 17px; margin: 0; }
+p { margin: 0; }
+.lede { font-size: 18px; color: var(--muted); }
+.muted { color: var(--muted); }
+
+/* Findings */
+.findings { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.finding { background: var(--surface); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow); min-width: 0; }
+.finding .tag { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.tag.high { background: var(--accent); color: var(--accent-ink); }
+.tag.mid { background: var(--accent-soft); color: var(--accent-soft-ink); }
+.tag.low { background: var(--sunken); color: var(--muted); }
+.finding p { font-size: 15px; color: var(--muted); }
+.finding .fix { color: var(--ink); }
+
+/* Section with phone + notes */
+.section { display: flex; flex-direction: column; gap: 20px; }
+.stage { display: grid; grid-template-columns: minmax(0, 390px) minmax(0, 1fr); gap: 32px; align-items: start; }
+@media (max-width: 820px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+.notes { display: flex; flex-direction: column; gap: 14px; max-width: 60ch; }
+.notes ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; color: var(--muted); }
+.notes li b { color: var(--ink); font-weight: 600; }
+.mockups { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; align-items: start; }
+.mock { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mock > p { font-size: 15px; color: var(--muted); }
+
+/* Phone */
+.phone {
+	width: auto; max-width: 390px; min-width: 0; background: var(--bg); border-radius: 36px; padding: 12px;
+	outline: 8px solid var(--ink); outline-offset: -1px; margin: 8px; display: flex; flex-direction: column; gap: 8px;
+	position: relative; overflow: hidden; height: 780px; font-size: 16px;
+}
+@media (max-width: 440px) { .phone { margin: 8px 0; outline-width: 6px; } }
+.phone.auto { height: auto; min-height: 0; }
+.chip-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+.pchip { flex: 0 0 auto; min-width: 0; display: flex; align-items: center; gap: 6px; background: var(--surface); border-radius: 999px; padding: 6px 12px 6px 8px; box-shadow: var(--shadow); font-size: 14px; position: relative; }
+.pchip .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.pchip b { font-variant-numeric: tabular-nums; margin-left: auto; padding-left: 4px; }
+.pchip.active { outline: 2px solid var(--accent); }
+.pchip .lead { font-size: 10px; font-weight: 700; color: var(--accent); }
+.pchip.hit { background: var(--danger-soft); }
+.pchip .minus { color: var(--danger); font-weight: 700; font-size: 12px; }
+
+.hero { background: var(--accent); color: var(--accent-ink); border-radius: 24px; padding: 12px 18px 14px; flex-shrink: 0; }
+.hero-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hero-name { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hero-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hero-sub { font-size: 13px; opacity: .8; }
+.hero-nums { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-top: 4px; }
+.big { font-size: 44px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.mid { font-size: 30px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.label { display: block; font-size: 12px; opacity: .8; margin-bottom: 2px; }
+.projection { margin-top: 8px; font-size: 13px; display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid rgb(255 255 255 / .25); padding-top: 6px; }
+.progress { height: 4px; border-radius: 4px; background: rgb(255 255 255 / .25); margin-top: 6px; overflow: hidden; position: relative; }
+.progress i { position: absolute; inset: 0 auto 0 0; background: #fff; border-radius: 4px; }
+.progress i.ghost { background: rgb(255 255 255 / .5); }
+
+.banner { flex-shrink: 0; background: var(--warn-soft); color: var(--warn-ink); border-radius: 14px; padding: 6px 12px; font-size: 13px; font-weight: 600; text-align: center; }
+.prompt { text-align: center; color: var(--muted); font-weight: 500; font-size: 15px; }
+.cards { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.cards .row { flex: 1; display: flex; gap: 8px; min-height: 0; }
+.card { flex: 1; min-width: 0; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; font-weight: 700; font-size: 18px; transition: transform .1s; }
+.card:active { transform: scale(.96); }
+.card small { font-size: 11px; font-weight: 500; opacity: .75; line-height: 1.2; text-align: center; }
+.card.row4 { font-size: 15px; }
+.k-bonus { background: var(--c-bonus); color: var(--c-bonus-ink); }
+.k-x2 { background: var(--c-x2); color: var(--c-x2-ink); }
+.k-stop { background: var(--c-stop); color: var(--c-stop-ink); }
+.k-fire { background: var(--c-fire); color: var(--c-fire-ink); }
+.k-pm { background: var(--c-pm); color: var(--c-pm-ink); }
+.k-str { background: var(--c-str); color: var(--c-str-ink); }
+.k-clover { background: var(--c-clover); color: var(--c-clover-ink); }
+
+.picked { display: flex; align-items: center; gap: 10px; border-radius: 16px; padding: 8px 12px; text-align: left; flex-shrink: 0; }
+.picked strong { font-size: 20px; }
+.picked .hint { font-size: 12px; line-height: 1.3; display: block; }
+.picked .chg { margin-left: auto; font-size: 13px; font-weight: 600; text-decoration: underline; flex-shrink: 0; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--sunken); border-radius: 14px; padding: 4px; gap: 4px; flex-shrink: 0; }
+.seg button { height: 44px; border-radius: 10px; font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.seg button.tut[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.readout { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 6px; flex-shrink: 0; }
+.readout .calc { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.readout .err { font-size: 13px; color: var(--danger); line-height: 1.25; }
+.readout .val { font-size: 38px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.keypad { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 6px; min-height: 0; }
+.keypad button { background: var(--surface); border-radius: 12px; font-size: 22px; font-weight: 500; box-shadow: var(--shadow); }
+.keypad button:active { background: var(--sunken); }
+.keypad .fast { background: var(--accent-soft); color: var(--accent-soft-ink); font-weight: 700; font-size: 19px; }
+.actions { display: flex; gap: 8px; flex-shrink: 0; }
+.btn { min-height: 56px; border-radius: 16px; font-weight: 600; padding: 6px 12px; flex: 1; line-height: 1.15; }
+.btn:disabled { opacity: .35; pointer-events: none; }
+.btn small { display: block; font-size: 12px; font-weight: 500; opacity: .8; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-secondary { background: var(--accent-soft); color: var(--accent-soft-ink); }
+.btn-danger { background: var(--danger-soft); color: var(--danger); flex: 0 0 auto; min-width: 88px; }
+.btn-ghost { background: var(--surface); box-shadow: var(--shadow); }
+.outcomes { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+.outcomes .btn { flex: none; min-height: 64px; width: 100%; }
+.phone-foot { display: flex; justify-content: space-between; font-size: 14px; font-weight: 500; flex-shrink: 0; }
+.phone-foot button { padding: 6px 8px; color: var(--muted); }
+
+.overlay { position: absolute; inset: 0; background: var(--accent); color: var(--accent-ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 24px; border-radius: 28px; z-index: 5; animation: fade .25s ease-out; }
+.overlay .who { font-size: 44px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
+.overlay .what { opacity: .85; }
+.overlay .tap { margin-top: 24px; font-size: 13px; opacity: .7; }
+.overlay .avatar { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; font-weight: 800; background: #fff; }
+.snack { position: absolute; left: 12px; right: 12px; bottom: 52px; background: var(--ink); color: var(--bg); border-radius: 14px; padding: 10px 10px 10px 14px; display: flex; align-items: center; gap: 10px; font-size: 14px; z-index: 6; animation: up .2s ease-out; }
+.snack span { flex: 1; min-width: 0; }
+.snack button { color: var(--p1); font-weight: 700; padding: 6px 10px; border-radius: 8px; }
+@keyframes fade { from { opacity: 0; transform: scale(.98); } }
+@keyframes up { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .overlay, .snack { animation: none; } .card { transition: none; } }
+
+/* Static mockups */
+.panel { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); }
+.standing { display: flex; flex-direction: column; gap: 6px; }
+.srow { padding: 10px 14px; display: grid; grid-template-columns: 22px 1fr auto; gap: 4px 10px; align-items: center; }
+.srow .rank { font-weight: 700; color: var(--faint); font-variant-numeric: tabular-nums; }
+.srow .nm { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.srow .sc { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.srow .bar { grid-column: 2 / 4; height: 6px; background: var(--sunken); border-radius: 6px; position: relative; overflow: hidden; }
+.srow .bar i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; }
+.srow .gap { grid-column: 2 / 4; font-size: 12px; color: var(--muted); }
+.srow.me { outline: 2px solid var(--accent); }
+.round { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.round h4 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.turn { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--sunken); }
+.turn:first-of-type { border-top: 0; }
+.turn .who { font-weight: 600; font-size: 15px; display: flex; gap: 6px; align-items: center; }
+.turn .res { font-weight: 700; font-variant-numeric: tabular-nums; }
+.turn .res.bust { color: var(--danger); }
+.turn .res.neg { color: var(--danger); }
+.mini { grid-column: 1 / 3; display: flex; flex-wrap: wrap; gap: 4px; }
+.mini span { font-size: 12px; padding: 1px 7px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.mini span.lost { text-decoration: line-through; opacity: .55; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--sunken); border-radius: 999px; padding: 4px; flex-shrink: 0; }
+.tabs span { text-align: center; padding: 6px; border-radius: 999px; font-weight: 600; color: var(--muted); font-size: 15px; }
+.tabs span.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.setup-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 4px; }
+.setup-row .grip { width: 28px; text-align: center; color: var(--faint); font-size: 20px; }
+.setup-row .avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; flex-shrink: 0; font-size: 15px; }
+.setup-row .nm { flex: 1; font-size: 18px; font-weight: 500; }
+.setup-row .x { width: 40px; height: 40px; border-radius: 12px; color: var(--muted); display: grid; place-items: center; }
+.setup-row .seat { font-size: 12px; color: var(--muted); font-weight: 600; }
+.title-lg { font-size: 30px; font-weight: 800; letter-spacing: -.03em; text-align: center; padding: 10px 0 4px; }
+.resume { padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+.resume b { display: block; }
+.resume small { color: var(--muted); }
+.podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 8px; text-align: center; }
+.podium .col { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.podium .block { width: 100%; border-radius: 14px 14px 6px 6px; display: grid; place-items: center; font-weight: 800; font-size: 22px; color: var(--accent-ink); }
+.podium .nm { font-weight: 600; font-size: 14px; }
+.podium .pts { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.winner { background: var(--accent); color: var(--accent-ink); border-radius: 24px; padding: 20px; text-align: center; }
+.winner .w { font-size: 38px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.stat { padding: 10px 12px; }
+.stat small { display: block; color: var(--muted); font-size: 12px; }
+.stat b { font-size: 16px; }
+
+.quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.quick div { background: var(--surface); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); min-width: 0; }
+.quick b { display: block; }
+.quick span { color: var(--muted); font-size: 14px; }
+code { font-family: var(--mono); font-size: .88em; background: var(--sunken); padding: 1px 5px; border-radius: 5px; }
+</style>
+
+<div class="page">
+	<header class="intro">
+		<span class="eyebrow">UX-Review · Tutto Counter</span>
+		<h1>Weniger tippen, mehr würfeln</h1>
+		<p class="lede">Die App ist solide: große Ziele, klare Farben pro Karte, Undo durch Event-Sourcing. Die größten Reibungen liegen im Zug-Flow: zu viele Taps pro Wurf, Spielerwechsel passieren unbemerkt, und wichtige Spielinfos (Abstand zur Führung, wer beim ±1000 verliert) fehlen genau dann, wenn man sie für die Entscheidung braucht.</p>
+	</header>
+
+	<section class="section" aria-labelledby="f-h">
+		<h2 id="f-h">Was mir aufgefallen ist</h2>
+		<div class="findings">
+			<article class="finding"><span class="tag high">Hoch</span><h3>Spielerwechsel passiert lautlos</h3><p>Nach „Bank“ steht einfach ein anderer Name im lila Header. Wer das Handy weiterreicht, merkt den Wechsel kaum. Undo ist nur ein grauer Text-Link ohne Info, was rückgängig gemacht wird.</p><p class="fix">→ Übergabe-Screen „Jasper ist dran“ plus Snackbar „Franzi hat 1950 gebankt · Rückgängig“.</p></article>
+			<article class="finding"><span class="tag high">Hoch</span><h3>Zu viele Taps pro Wurf</h3><p>450 Punkte heißen 3 Taps, 1200 heißen 4. Würfelpunkte sind immer Vielfache von 50, die Tastatur weiß das aber nicht.</p><p class="fix">→ Tasten „50“ und „00“: 450 = <code>4</code> <code>50</code>, 1200 = <code>12</code> <code>00</code>.</p></article>
+			<article class="finding"><span class="tag high">Hoch</span><h3>Tutto als Checkbox</h3><p>Die Tutto-Frage ist der Kern jedes Wurfs, sieht aber aus wie ein Formular-Häkchen. Bei ±1000, Straße und Kleeblatt braucht man Checkbox <em>und</em> Aktionsbutton, obwohl es nur 2–3 mögliche Ausgänge gibt.</p><p class="fix">→ Segment „Kein Tutto | Tutto!“ für Würfelkarten, direkte Ausgangs-Buttons für alle anderen.</p></article>
+			<article class="finding"><span class="tag mid">Mittel</span><h3>Entscheidungshilfe fehlt</h3><p>„Weiterspielen oder banken?“ hängt am Abstand zu 6000 und zur Führung. Diese Zahlen sieht man nur im Scoreboard-Tab, also auf dem anderen Screen.</p><p class="fix">→ Spieler-Leiste immer sichtbar, Projektion „nach Bank: 2050 · noch 3950“ im Header.</p></article>
+			<article class="finding"><span class="tag mid">Mittel</span><h3>±1000 ohne Vorschau</h3><p>Wer die 1000 verliert, steht nur im Hinweistext („the leader“). Bei Gleichstand trifft es mehrere Spieler, das sieht man vorher nicht.</p><p class="fix">→ Betroffene Spieler werden in der Leiste rot markiert, bevor man bankt.</p></article>
+			<article class="finding"><span class="tag mid">Mittel</span><h3>Scoreboard-Tabelle skaliert nicht</h3><p>Ab 4 Spielern wird die Tabelle eng; Spaltennamen werden abgeschnitten, Subturn-Zeilen umbrechen. „(1100)“ für einen offenen Zug ist kryptisch.</p><p class="fix">→ Runden als Liste, Unterzüge als farbige Chips, Fortschrittsbalken zu 6000.</p></article>
+			<article class="finding"><span class="tag low">Klein</span><h3>Wording</h3><p>„Play another turn“ klingt nach neuem Zug, gemeint ist die nächste Karte im selben Zug. „Undo“ im Game-Over-Screen ist mehrdeutig.</p><p class="fix">→ „Draw next card“, „Undo last entry“.</p></article>
+			<article class="finding"><span class="tag low">Klein</span><h3>Setup überladen</h3><p>Pro Zeile Griff, ↑, ↓, Name und ×: fünf Bedienelemente für eine Aufgabe. Die Pfeile sind als Tastatur-Alternative gedacht, nehmen auf dem Handy aber 40 % der Zeile ein.</p><p class="fix">→ Nur Griff + Name + ×; Griff per Pfeiltasten bedienbar. Dazu „Mischen“ und „Revanche“.</p></article>
+		</div>
+	</section>
+
+	<section class="section" aria-labelledby="p-h">
+		<div class="intro">
+			<span class="eyebrow">Prototyp zum Durchklicken</span>
+			<h2 id="p-h">Der neue Zug-Flow</h2>
+		</div>
+		<div class="stage">
+			<div class="phone" id="proto" aria-live="polite"></div>
+			<div class="notes">
+				<p class="muted">Der Prototyp rechnet echt (vereinfachte Regeln). Probier: Karte <b>+400</b> → <b>Tutto!</b> → <code>4</code> <code>50</code> → <b>Draw next card</b> → <b>±1000</b>.</p>
+				<ol>
+					<li><b>Spieler-Leiste oben.</b> Ersetzt die Tabs auf dem Zug-Screen. Farbpunkt pro Spieler, Führender markiert. Antippen öffnet das Scoreboard als Sheet.</li>
+					<li><b>Header mit Projektion.</b> Zeigt, wo man nach dem Banken stünde und wie weit es noch bis 6000 ist. Der Balken zeigt den möglichen Zuwachs als helleren Teil.</li>
+					<li><b>Hinweise auf den Karten.</b> Ein Wort Erklärung („Tutto: ×2“, „Zug verloren“) hilft neuen Mitspielern, ohne den Detail-Screen zu brauchen.</li>
+					<li><b>Tutto-Segment statt Checkbox.</b> Der Rechenweg steht live neben der Zahl: <code>450 + 400 = 850</code>.</li>
+					<li><b>Tasten 50 und 00.</b> Die meisten Werte brauchen nur noch zwei Taps.</li>
+					<li><b>Ausgangs-Buttons</b> für Karten ohne Würfelpunkte: ein Tap statt Checkbox + Button.</li>
+					<li><b>±1000-Vorschau.</b> Wer verliert, wird in der Leiste rot markiert.</li>
+					<li><b>Übergabe + Undo-Snackbar.</b> Großer Name zum Weiterreichen des Handys; Undo mit Beschreibung, was zurückgenommen wird.</li>
+				</ol>
+			</div>
+		</div>
+	</section>
+
+	<section class="section" aria-labelledby="m-h">
+		<div class="intro">
+			<span class="eyebrow">Weitere Screens</span>
+			<h2 id="m-h">Scoreboard, Setup, Spielende</h2>
+		</div>
+		<div class="mockups">
+			<div class="mock">
+				<div class="phone auto">
+					<div class="tabs"><span>Turn</span><span class="on">Scoreboard</span></div>
+					<div class="standing">
+						<div class="panel srow"><span class="rank">1</span><span class="nm"><i class="dot" style="background:var(--p3);width:10px;height:10px;border-radius:50%"></i>Mia</span><span class="sc">4250</span><span class="bar"><i style="width:71%;background:var(--p3)"></i></span><span class="gap">noch 1750 bis 6000 · Ziel von ±1000</span></div>
+						<div class="panel srow me"><span class="rank">2</span><span class="nm"><i style="background:var(--p1);width:10px;height:10px;border-radius:50%"></i>Franzi</span><span class="sc">3100</span><span class="bar"><i style="width:52%;background:var(--p1)"></i></span><span class="gap">1150 hinter Mia · am Zug</span></div>
+						<div class="panel srow"><span class="rank">3</span><span class="nm"><i style="background:var(--p2);width:10px;height:10px;border-radius:50%"></i>Jasper</span><span class="sc">2400</span><span class="bar"><i style="width:40%;background:var(--p2)"></i></span><span class="gap">1850 hinter Mia</span></div>
+					</div>
+					<div class="panel round">
+						<h4>Runde 4 · läuft</h4>
+						<div class="turn"><span class="who"><i style="background:var(--p1);width:8px;height:8px;border-radius:50%"></i>Franzi</span><span class="res muted">offen +1100</span><div class="mini"><span class="k-bonus">+500 · tutto 1100</span></div></div>
+					</div>
+					<div class="panel round">
+						<h4>Runde 3</h4>
+						<div class="turn"><span class="who"><i style="background:var(--p1);width:8px;height:8px;border-radius:50%"></i>Franzi</span><span class="res">+1100</span><div class="mini"><span class="k-bonus">+300 · tutto 750</span><span class="k-x2">×2 · 350</span></div></div>
+						<div class="turn"><span class="who"><i style="background:var(--p2);width:8px;height:8px;border-radius:50%"></i>Jasper</span><span class="res bust">Null</span><div class="mini"><span class="k-bonus lost">+200 · tutto 600</span><span class="k-stop">Stop</span></div></div>
+						<div class="turn"><span class="who"><i style="background:var(--p3);width:8px;height:8px;border-radius:50%"></i>Mia</span><span class="res">+1000</span><div class="mini"><span class="k-pm">±1000 · tutto</span><span class="k-pm">Franzi −1000</span></div></div>
+					</div>
+				</div>
+				<p><b>Scoreboard:</b> Rangliste mit Fortschritt zu 6000 und Abstand zur Spitze. Verlauf als Runden-Liste mit Karten-Chips in Kartenfarbe; neueste Runde oben. Funktioniert mit 2 wie mit 10 Spielern.</p>
+			</div>
+
+			<div class="mock">
+				<div class="phone auto">
+					<div class="title-lg">Tutto Counter</div>
+					<div class="panel resume"><span style="font-size:22px">↺</span><span style="flex:1"><b>Revanche</b><small>Franzi, Jasper, Mia · letzte Startspielerin rückt weiter</small></span><span style="color:var(--accent);font-weight:700">→</span></div>
+					<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 6px 0"><span class="muted" style="font-size:14px;font-weight:600">Sitzreihenfolge</span><button style="font-size:14px;font-weight:600;color:var(--accent)">⤮ Mischen</button></div>
+					<div style="display:flex;flex-direction:column;gap:6px">
+						<div class="panel setup-row"><span class="grip">⠿</span><span class="avatar" style="background:var(--p1)">F</span><span class="nm">Franzi <span class="seat">· beginnt</span></span><span class="x">×</span></div>
+						<div class="panel setup-row"><span class="grip">⠿</span><span class="avatar" style="background:var(--p2)">J</span><span class="nm">Jasper</span><span class="x">×</span></div>
+						<div class="panel setup-row"><span class="grip">⠿</span><span class="avatar" style="background:var(--p3)">M</span><span class="nm">Mia</span><span class="x">×</span></div>
+						<button class="btn btn-secondary" style="flex:none">+ Spieler hinzufügen</button>
+					</div>
+					<div style="height:24px"></div>
+					<button class="btn btn-primary" style="flex:none;font-size:18px">Spiel starten</button>
+				</div>
+				<p><b>Setup:</b> Pro Zeile nur Griff, Name, Entfernen. Jede Person bekommt eine Farbe, die sich durch das ganze Spiel zieht. „Mischen“ lost die Reihenfolge aus, „Revanche“ startet sofort mit denselben Leuten.</p>
+			</div>
+
+			<div class="mock">
+				<div class="phone auto">
+					<div class="winner"><div style="font-size:14px;opacity:.85">Gewinnerin</div><div class="w">Mia</div><div style="font-size:28px;font-weight:800;font-variant-numeric:tabular-nums">6350</div><div style="font-size:13px;opacity:.85">in 7 Runden</div></div>
+					<div class="podium">
+						<div class="col"><span class="nm">Franzi</span><span class="pts">5900</span><div class="block" style="height:70px;background:var(--p1)">2</div></div>
+						<div class="col"><span class="nm">Mia</span><span class="pts">6350</span><div class="block" style="height:96px;background:var(--p3)">1</div></div>
+						<div class="col"><span class="nm">Jasper</span><span class="pts">4100</span><div class="block" style="height:48px;background:var(--p2)">3</div></div>
+					</div>
+					<div class="stats">
+						<div class="panel stat"><small>Bester Zug</small><b>Franzi · 3150</b></div>
+						<div class="panel stat"><small>Meiste Tuttos</small><b>Mia · 9</b></div>
+						<div class="panel stat"><small>Nullen</small><b>Jasper · 6</b></div>
+						<div class="panel stat"><small>Längste Kette</small><b>Mia · 4 Karten</b></div>
+					</div>
+					<div class="actions"><button class="btn btn-ghost">Scoreboard</button><button class="btn btn-primary">Revanche</button></div>
+					<button style="font-size:14px;color:var(--muted);padding:4px">Letzten Eintrag rückgängig</button>
+				</div>
+				<p><b>Spielende:</b> Podium statt doppelter Rangliste, ein paar Statistiken aus den gespeicherten Subturns (gibt's gratis durch das Event-Sourcing). „Revanche“ als Hauptaktion; Undo klar benannt und zurückgenommen.</p>
+			</div>
+		</div>
+	</section>
+
+	<section class="section" aria-labelledby="q-h">
+		<div class="intro">
+			<span class="eyebrow">Quick Wins</span>
+			<h2 id="q-h">Klein im Aufwand, spürbar am Spieltisch</h2>
+		</div>
+		<div class="quick">
+			<div><b>Bildschirm wach halten</b><span>Screen Wake Lock API während eines Spiels. Zwischen zwei Würfen geht sonst das Display aus.</span></div>
+			<div><b>Als App installierbar</b><span>Web-Manifest + Service Worker: Icon auf dem Homescreen, Vollbild, offline nutzbar.</span></div>
+			<div><b>Dark Mode</b><span>Spieleabende finden oft bei gedimmtem Licht statt. Dieser Prototyp zeigt eine dunkle Variante, wenn dein Gerät auf Dunkel steht.</span></div>
+			<div><b>Eigener Bestätigungsdialog</b><span><code>window.confirm</code> beim Beenden wirkt fremd und ist auf iOS unhandlich. Besser: Bottom-Sheet.</span></div>
+			<div><b>Haptik</b><span><code>navigator.vibrate</code> bei Null und Tutto (Android). Kleines Feedback, ohne hinzusehen.</span></div>
+			<div><b>Sprache</b><span><code>&lt;html lang=""&gt;</code> ist leer. Bei deutschen Runden wäre eine deutsche Oberfläche naheliegend.</span></div>
+			<div><b>Startnamen</b><span>„Franzi“ und „Jasper“ sind fest im Code. Für andere Nutzer besser: zuletzt genutzte Namen merken.</span></div>
+			<div><b>Endrunde konkret</b><span>Statt „Final round“: „Letzte Runde · noch Jasper, Mia · 6150 schlagen“.</span></div>
+		</div>
+	</section>
+</div>
+
+<script>
+(() => {
+	const root = document.getElementById("proto");
+	const WIN = 6000;
+	const CARDS = {
+		"b200": { label: "+200", cls: "k-bonus", dice: true, bonus: 200, hint: "Tutto: +200" },
+		"b300": { label: "+300", cls: "k-bonus", dice: true, bonus: 300, hint: "Tutto: +300" },
+		"b400": { label: "+400", cls: "k-bonus", dice: true, bonus: 400, hint: "Tutto: +400" },
+		"b500": { label: "+500", cls: "k-bonus", dice: true, bonus: 500, hint: "Tutto: +500" },
+		"b600": { label: "+600", cls: "k-bonus", dice: true, bonus: 600, hint: "Tutto: +600" },
+		"x2": { label: "×2", cls: "k-x2", dice: true, bonus: 0, hint: "Tutto: ×2" },
+		"fire": { label: "Fireworks", cls: "k-fire", dice: true, bonus: 0, hint: "bis zur Null" },
+		"pm": { label: "±1000", cls: "k-pm", dice: false, hint: "Führender −1000" },
+		"str": { label: "Straight", cls: "k-str", dice: false, hint: "1–6 = 2000" },
+		"stop": { label: "Stop", cls: "k-stop", dice: false, hint: "Zug verloren" },
+		"clover": { label: "Cloverleaf", cls: "k-clover", dice: false, hint: "2× Tutto = Sieg" },
+	};
+	const LONG = {
+		b: "Tutto: Würfelpunkte + Bonus. Ohne Tutto aufhören ist erlaubt.",
+		x2: "Tutto: Würfelpunkte × 2. Ohne Tutto aufhören ist erlaubt.",
+		fire: "Würfeln bis zur Null, dann alle Punkte eintragen. Nichts geht verloren.",
+		pm: "Tutto: bisherige Zugpunkte werden zu 1000. Die Führenden verlieren 1000.",
+		str: "1 bis 6 vollständig = 2000 Punkte. Zählt als Tutto.",
+		stop: "Der Zug endet. Gesammelte Punkte sind weg.",
+		clover: "Zwei Tuttos hintereinander gewinnen sofort.",
+	};
+	const ROWS = [["b200", "b300", "b400", "b500", "b600"], ["x2", "fire", "pm", "str"], ["stop", "clover"]];
+	const COLORS = ["var(--p1)", "var(--p2)", "var(--p3)", "var(--p4)", "var(--p5)"];
+
+	let s = {
+		players: [{ name: "Franzi", score: 3100 }, { name: "Jasper", score: 2400 }, { name: "Mia", score: 4250 }],
+		seat: 0, carried: 0, pm: 0, subs: 0, final: false, over: null,
+	};
+	let ui = { card: null, tutto: false, pts: 0, overlay: null, snack: null };
+	let history = [];
+	let snackTimer = null;
+
+	const fmt = (n) => n.toLocaleString("de-DE").replace(/\./g, " ");
+	const leaders = (st) => {
+		const hi = Math.max(...st.players.map((p) => p.score));
+		return st.players.map((p, i) => (hi > 0 && p.score === hi ? i : -1)).filter((i) => i >= 0);
+	};
+
+	function error() {
+		const c = CARDS[ui.card];
+		if (!c || !c.dice) return null;
+		const p = ui.pts;
+		if (p % 50) return "Nur Vielfache von 50.";
+		if (ui.card === "fire") return p === 0 ? "" : null;
+		if (ui.tutto && p < 300) return "Ein Tutto bringt mindestens 300.";
+		if (!ui.tutto && p > 1200) return "Über 1200 geht nur mit Tutto.";
+		if (p > 2000) return "Ein Tutto bringt höchstens 2000.";
+		if (p === 0) return "";
+		return null;
+	}
+	function gain() {
+		const c = CARDS[ui.card];
+		if (ui.card === "fire") return ui.pts;
+		if (!ui.tutto) return ui.pts;
+		if (ui.card === "x2") return ui.pts * 2;
+		return ui.pts + c.bonus;
+	}
+	function calcText() {
+		const c = CARDS[ui.card];
+		if (!ui.pts) return "";
+		if (ui.card === "fire" || !ui.tutto) return "";
+		if (ui.card === "x2") return `${ui.pts} × 2 = ${gain()}`;
+		return `${ui.pts} + ${c.bonus} = ${gain()}`;
+	}
+
+	function pushHistory(desc) {
+		history.push({ s: JSON.parse(JSON.stringify(s)), desc });
+	}
+	function endTurn(text) {
+		const p = s.players[s.seat];
+		if (p.score >= WIN) s.final = true;
+		s.seat = (s.seat + 1) % s.players.length;
+		s.carried = 0; s.pm = 0; s.subs = 0;
+		if (s.final && s.seat === 0) {
+			const hi = Math.max(...s.players.map((x) => x.score));
+			s.over = s.players.filter((x) => x.score === hi).map((x) => x.name).join(" & ");
+		}
+		ui = { card: null, tutto: false, pts: 0, overlay: s.over ? null : { name: s.players[s.seat].name, seat: s.seat }, snack: text };
+		armSnack();
+	}
+	function bank(amount, extraPm = 0) {
+		const p = s.players[s.seat];
+		pushHistory();
+		s.pm += extraPm;
+		const total = amount;
+		for (let i = 0; i < s.pm; i++) {
+			for (const li of leaders(s)) if (li !== s.seat) s.players[li].score = Math.max(0, s.players[li].score - 1000);
+		}
+		p.score += total;
+		history[history.length - 1].desc = `${p.name} hat ${fmt(total)} gebankt`;
+		endTurn(`${p.name} hat ${fmt(total)} gebankt`);
+		render();
+	}
+	function bust() {
+		const p = s.players[s.seat];
+		pushHistory(`${p.name}: Null`);
+		endTurn(s.carried ? `${p.name}: Null, ${fmt(s.carried)} verloren` : `${p.name}: Null`);
+		render();
+	}
+	function cont(amount, reset) {
+		const p = s.players[s.seat];
+		pushHistory(`${p.name}: weiter mit ${fmt(amount)}`);
+		s.carried = amount; s.subs += 1;
+		if (reset) s.pm += 1;
+		ui = { card: null, tutto: false, pts: 0, overlay: null, snack: `Tutto! ${fmt(amount)} im Zug · nächste Karte` };
+		armSnack();
+		render();
+	}
+	function win() {
+		pushHistory();
+		s.over = s.players[s.seat].name;
+		ui = { card: null, tutto: false, pts: 0, overlay: null, snack: null };
+		render();
+	}
+	function undo() {
+		const last = history.pop();
+		if (!last) return;
+		s = last.s;
+		ui = { card: null, tutto: false, pts: 0, overlay: null, snack: null };
+		clearTimeout(snackTimer);
+		render();
+	}
+	function armSnack() {
+		clearTimeout(snackTimer);
+		snackTimer = setTimeout(() => { ui.snack = null; render(); }, 5000);
+	}
+
+	function pmVictims() {
+		if (!(ui.card === "pm" || s.pm > 0)) return [];
+		return leaders(s).filter((i) => i !== s.seat);
+	}
+
+	function strip() {
+		const lead = leaders(s);
+		const hit = ui.card === "pm" || s.pm > 0 ? pmVictims() : [];
+		return `<div class="chip-row" role="list" aria-label="Spielstand">${s.players.map((p, i) => `
+			<div role="listitem" class="pchip ${i === s.seat ? "active" : ""} ${hit.includes(i) ? "hit" : ""}">
+				<span class="dot" style="background:${COLORS[i]}"></span>${p.name}
+				${hit.includes(i) ? '<span class="minus">−1000</span>' : lead.includes(i) ? '<span class="lead">▲</span>' : ""}
+				<b>${fmt(p.score)}</b>
+			</div>`).join("")}</div>`;
+	}
+
+	function hero() {
+		const p = s.players[s.seat];
+		let turn = s.carried;
+		const c = CARDS[ui.card];
+		if (c && c.dice && error() === null) turn = s.carried + gain();
+		const showTurn = ui.card || s.carried > 0;
+		const after = p.score + turn;
+		const toGo = Math.max(0, WIN - after);
+		const lead = Math.max(...s.players.filter((_, i) => i !== s.seat).map((x) => x.score));
+		const vsLead = after - lead;
+		return `<div class="hero">
+			<div class="hero-top"><div class="hero-name"><span>${p.name}</span></div>${s.subs ? `<span class="hero-sub">Karte ${s.subs + 1}</span>` : ""}</div>
+			<div class="hero-nums">
+				<p><span class="label">Punkte</span><span class="big">${fmt(p.score)}</span></p>
+				${showTurn ? `<p style="text-align:right"><span class="label">Dieser Zug</span><span class="mid">+${fmt(turn)}</span></p>` : ""}
+			</div>
+			<div class="progress" aria-hidden="true"><i class="ghost" style="width:${Math.min(100, after / WIN * 100)}%"></i><i style="width:${Math.min(100, p.score / WIN * 100)}%"></i></div>
+			<div class="projection"><span>${showTurn && turn ? `nach Bank ${fmt(after)}` : `noch ${fmt(WIN - p.score)} bis ${fmt(WIN)}`}</span><span>${showTurn && turn ? (toGo ? `noch ${fmt(toGo)}` : "über 6000!") : (vsLead >= 0 ? "in Führung" : `${fmt(-vsLead)} hinter Platz 1`)}</span></div>
+		</div>`;
+	}
+
+	function picker() {
+		return `<p class="prompt">Welche Karte wurde gezogen?</p>
+		<div class="cards" role="group" aria-label="Gezogene Karte">${ROWS.map((row) => `<div class="row">${row.map((id) => {
+			const c = CARDS[id];
+			return `<button class="card ${c.cls} ${row.length === 4 ? "row4" : ""}" data-card="${id}">${c.label}${row.length < 5 ? `<small>${c.hint}</small>` : ""}</button>`;
+		}).join("")}</div>`).join("")}</div>`;
+	}
+
+	function longHint(id) { return id.startsWith("b") ? LONG.b : LONG[id]; }
+
+	function entry() {
+		const c = CARDS[ui.card];
+		let html = `<button class="picked ${c.cls}" data-act="change"><span><strong>${c.label}</strong><span class="hint">${longHint(ui.card)}</span></span><span class="chg">Ändern</span></button>`;
+		if (c.dice) {
+			const err = error();
+			const g = err === null ? gain() : 0;
+			if (ui.card !== "fire") {
+				html += `<div class="seg" role="group" aria-label="Tutto"><button aria-pressed="${!ui.tutto}" data-act="notutto">Kein Tutto</button><button class="tut" aria-pressed="${ui.tutto}" data-act="tutto">Tutto!</button></div>`;
+			}
+			const msg = err ? `<span class="err" role="alert">${err}</span>` : `<span class="calc">${calcText() || "Würfelpunkte"}</span>`;
+			html += `<div class="readout">${msg}<span class="val">${fmt(ui.pts)}</span></div>`;
+			html += `<div class="keypad">${["7", "8", "9", "⌫", "4", "5", "6", "50", "1", "2", "3", "00"].map((k) => `<button data-key="${k}" class="${k === "50" || k === "00" ? "fast" : ""}" ${k === "⌫" ? 'aria-label="Ziffer löschen"' : ""}>${k}</button>`).join("")}<button data-key="0" style="grid-column:span 4">0</button></div>`;
+			const total = s.carried + g;
+			const ok = err === null;
+			if (ui.card === "fire") {
+				html += `<div class="actions"><button class="btn btn-primary" data-act="bank" ${ok ? "" : "disabled"}>Bank ${fmt(total)}</button></div>`;
+			} else if (ui.tutto) {
+				html += `<div class="actions"><button class="btn btn-secondary" data-act="cont" ${ok ? "" : "disabled"}>Draw next card<small>mit ${fmt(total)}</small></button><button class="btn btn-primary" data-act="bank" ${ok ? "" : "disabled"}>Bank ${fmt(total)}</button></div>`;
+			} else {
+				html += `<div class="actions"><button class="btn btn-danger" data-act="bust">Null</button><button class="btn btn-primary" data-act="bank" ${ok ? "" : "disabled"}>Bank ${fmt(total)}</button></div>`;
+			}
+		} else {
+			html += `<div class="outcomes">`;
+			if (ui.card === "stop") {
+				html += `<button class="btn btn-danger" data-act="bust">Zug beenden${s.carried ? `<small>${fmt(s.carried)} gehen verloren</small>` : ""}</button>`;
+			} else if (ui.card === "clover") {
+				html += `<button class="btn btn-primary" data-act="win">Zwei Tuttos – gewonnen!</button><button class="btn btn-danger" data-act="bust">Null</button>`;
+			} else {
+				const amt = ui.card === "pm" ? 1000 : s.carried + 2000;
+				const victims = ui.card === "pm" ? leaders(s).filter((i) => i !== s.seat).map((i) => s.players[i].name) : [];
+				const sub = ui.card === "pm" ? (victims.length ? `${victims.join(" & ")} −1000` : "niemand verliert") : "";
+				html += `<button class="btn btn-primary" data-act="bank" data-amt="${amt}" data-pm="${ui.card === "pm"}">Tutto – Bank ${fmt(amt)}${sub ? `<small>${sub}</small>` : ""}</button>`;
+				html += `<button class="btn btn-secondary" data-act="cont" data-amt="${amt}" data-pm="${ui.card === "pm"}">Tutto – Draw next card<small>mit ${fmt(amt)}</small></button>`;
+				html += `<button class="btn btn-danger" data-act="bust">Null${s.carried ? ` <small>${fmt(s.carried)} gehen verloren</small>` : ""}</button>`;
+			}
+			html += `</div>`;
+		}
+		return html;
+	}
+
+	function gameOver() {
+		return `<div class="overlay" style="position:static;flex:1;border-radius:24px"><div style="font-size:14px;opacity:.85">Spielende</div><div class="who">${s.over}</div><div class="what">gewinnt!</div><button class="btn btn-ghost" data-act="undo" style="flex:none;margin-top:20px;color:var(--ink)">Letzten Eintrag rückgängig</button><button class="btn btn-ghost" data-act="reset" style="flex:none;color:var(--ink)">Prototyp neu starten</button></div>`;
+	}
+
+	function render() {
+		let html = "";
+		if (s.over) {
+			html = gameOver();
+		} else {
+			html += strip() + hero();
+			if (s.final) {
+				const left = s.players.slice(s.seat).map((p) => p.name).join(", ");
+				html += `<p class="banner">Letzte Runde · noch ${left}</p>`;
+			}
+			html += ui.card ? entry() : picker();
+			html += `<div class="phone-foot"><button data-act="undo" ${history.length ? "" : "disabled"}>↶ Undo</button><button data-act="reset">Neu starten</button></div>`;
+		}
+		if (ui.overlay) {
+			const p = s.players[ui.overlay.seat];
+			const lead = Math.max(...s.players.filter((_, i) => i !== ui.overlay.seat).map((x) => x.score));
+			const diff = p.score - lead;
+			html += `<button class="overlay" data-act="dismiss" aria-label="Weiter"><span class="avatar" style="color:${COLORS[ui.overlay.seat]}">${p.name[0]}</span><span class="who">${p.name} ist dran</span><span class="what">${fmt(p.score)} Punkte · ${diff >= 0 ? "in Führung" : `${fmt(-diff)} hinter Platz 1`}</span><span class="tap">Tippen zum Starten</span></button>`;
+		}
+		if (ui.snack && !s.over) {
+			html += `<div class="snack" role="status"><span>${ui.snack}</span><button data-act="undo">Rückgängig</button></div>`;
+		}
+		root.innerHTML = html;
+	}
+
+	root.addEventListener("click", (e) => {
+		const t = e.target.closest("button");
+		if (!t) return;
+		if (t.dataset.card) { ui.card = t.dataset.card; ui.tutto = false; ui.pts = 0; ui.snack = null; render(); return; }
+		if (t.dataset.key) {
+			const k = t.dataset.key;
+			if (k === "⌫") {
+				ui.pts = Math.floor(ui.pts / 10);
+			} else if (k === "50") {
+				const n = ui.pts * 100 + 50;
+				if (n < 100000) ui.pts = n;
+			} else {
+				const n = Number(`${ui.pts}${k}`);
+				if (n < 100000) ui.pts = n;
+			}
+			render();
+			return;
+		}
+		const act = t.dataset.act;
+		const c = CARDS[ui.card];
+		if (act === "change") { ui.card = null; render(); }
+		else if (act === "tutto") { ui.tutto = true; render(); }
+		else if (act === "notutto") { ui.tutto = false; render(); }
+		else if (act === "dismiss") { ui.overlay = null; render(); }
+		else if (act === "undo") undo();
+		else if (act === "reset") {
+			s = { players: [{ name: "Franzi", score: 3100 }, { name: "Jasper", score: 2400 }, { name: "Mia", score: 4250 }], seat: 0, carried: 0, pm: 0, subs: 0, final: false, over: null };
+			ui = { card: null, tutto: false, pts: 0, overlay: null, snack: null }; history = []; render();
+		}
+		else if (act === "bust") bust();
+		else if (act === "win") win();
+		else if (act === "bank") {
+			if (c.dice) bank(s.carried + gain());
+			else bank(Number(t.dataset.amt), t.dataset.pm === "true" ? 1 : 0);
+		}
+		else if (act === "cont") {
+			if (c.dice) cont(s.carried + gain(), false);
+			else cont(Number(t.dataset.amt), t.dataset.pm === "true");
+		}
+	});
+
+	render();
+})();
+</script>
