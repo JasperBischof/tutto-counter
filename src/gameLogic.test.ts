@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { allowedActions, dicePointsError, viewGame } from "./gameLogic";
+import {
+	allowedActions,
+	dicePointsError,
+	gameStats,
+	leaderIds,
+	marginToLead,
+	projectBank,
+	rematchOrder,
+	viewGame,
+} from "./gameLogic";
 import type { Action, CardId, Subturn } from "./types";
 
 const players = ["a", "b", "c"].map((id) => ({ id, name: id }));
@@ -62,8 +71,13 @@ describe("plus/minus", () => {
 	it("deducts every tied leader", () => {
 		expect(play(straight("bank"), straight("bank"), swap("bank")).scores).toEqual({ a: 1000, b: 1000, c: 1000 });
 	});
-	it("never goes below zero", () => {
-		expect(play(sub("x2", 300, false, "bank"), swap("bank")).scores).toEqual({ a: 0, b: 1000, c: 0 });
+	it("leaves a leader with less than 1000 alone, but still pays the 1000", () => {
+		expect(play(sub("x2", 800, false, "bank"), swap("bank")).scores).toEqual({ a: 800, b: 1000, c: 0 });
+		expect(play(sub("x2", 950, false, "bank"), swap("bank")).scores).toEqual({ a: 950, b: 1000, c: 0 });
+	});
+	it("takes a lead of exactly 1000 down to zero", () => {
+		const thousand = sub("bonus-500", 500, true, "bank");
+		expect(play(thousand, swap("bank")).scores).toEqual({ a: 0, b: 1000, c: 0 });
 	});
 	it("leaves the leader alone until banked and after a bust", () => {
 		expect(play(straight("bank"), swap("continue")).scores.a).toBe(2000);
@@ -103,5 +117,44 @@ describe("input validation", () => {
 		expect(dicePointsError("x2", 2050, true)).not.toBeNull();
 		expect(dicePointsError("x2", 0, false)).not.toBeNull();
 		expect(dicePointsError("x2", 350, true)).toBeNull();
+	});
+});
+
+describe("projections", () => {
+	it("adds the carried points and the pending subturn", () => {
+		const view = play(straight("continue"));
+		expect(projectBank(view).a).toBe(2000);
+		expect(projectBank(view, sub("bonus-300", 450, true, "bank")).a).toBe(2750);
+	});
+	it("shows who would lose 1000 to a plus/minus", () => {
+		const view = play(straight("bank"), stop, straight("bank"));
+		expect(projectBank(play(straight("bank"), stop), swap("bank"))).toEqual({ a: 1000, b: 0, c: 1000 });
+		expect(projectBank(view, swap("bank"))).toEqual({ a: 3000, b: 0, c: 1000 });
+	});
+	it("keeps a plus/minus from an earlier subturn of the open turn", () => {
+		const view = play(straight("bank"), swap("continue"));
+		expect(projectBank(view)).toEqual({ a: 1000, b: 1000, c: 0 });
+	});
+	it("finds leaders and margins", () => {
+		const view = play(straight("bank"), straight("bank"));
+		expect(leaderIds(view.scores)).toEqual(["a", "b"]);
+		expect(leaderIds(play().scores)).toEqual([]);
+		expect(marginToLead(view.scores, "c")).toBe(-2000);
+		expect(marginToLead(view.scores, "a")).toBe(0);
+	});
+});
+
+describe("after the game", () => {
+	it("lets the second seat start the rematch", () => {
+		expect(rematchOrder([1, 2, 3])).toEqual([2, 3, 1]);
+	});
+	it("collects highlights", () => {
+		const view = play(straight("continue"), straight("bank"), stop, sub("x2", 300, false, "bank"));
+		expect(gameStats(players, view)).toEqual({
+			bestTurn: { playerId: "a", value: 4000 },
+			mostTuttos: { playerId: "a", value: 2 },
+			mostNulls: { playerId: "b", value: 1 },
+			longestChain: { playerId: "a", value: 2 },
+		});
 	});
 });

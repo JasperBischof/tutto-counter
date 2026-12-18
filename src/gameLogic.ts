@@ -1,4 +1,13 @@
-import type { Action, CardId, Game, GameView, Subturn, Turn } from "./types";
+import type {
+	Action,
+	CardId,
+	Game,
+	GameStats,
+	GameView,
+	Player,
+	Subturn,
+	Turn,
+} from "./types";
 
 // Rules: Abacus "Tutto" 2024 edition.
 export const WINNING_SCORE = 6000;
@@ -12,17 +21,17 @@ const MAX_WITHOUT_TUTTO = 1200;
 
 type CardInfo = {
 	label: string;
+	// A few words shown on the card picker.
+	shortHint: string;
 	hint: string;
-	tuttoLabel: string;
 	takesDice: boolean;
 	bonus: number;
 };
 
-const TUTTO = "Tutto reached?";
 const bonusCard = (bonus: number): CardInfo => ({
 	label: `+${bonus}`,
+	shortHint: `Tutto: +${bonus}`,
 	hint: `Tutto: dice points + ${bonus}. You may stop without a tutto.`,
-	tuttoLabel: TUTTO,
 	takesDice: true,
 	bonus,
 });
@@ -34,44 +43,44 @@ export const CARDS: Record<CardId, CardInfo> = {
 	"bonus-500": bonusCard(500),
 	"bonus-600": bonusCard(600),
 	x2: {
-		label: "x2",
-		hint: "Tutto: dice points x 2. You may stop without a tutto.",
-		tuttoLabel: TUTTO,
+		label: "×2",
+		shortHint: "Tutto: ×2",
+		hint: "Tutto: dice points × 2. You may stop without a tutto.",
 		takesDice: true,
 		bonus: 0,
 	},
 	stop: {
 		label: "Stop",
+		shortHint: "Turn lost",
 		hint: "The turn ends. Carried points are lost.",
-		tuttoLabel: "",
 		takesDice: false,
 		bonus: 0,
 	},
 	fireworks: {
 		label: "Fireworks",
+		shortHint: "Until a null",
 		hint: "Roll until a null, then enter all points. Nothing is lost.",
-		tuttoLabel: "",
 		takesDice: true,
 		bonus: 0,
 	},
 	"plus-minus": {
 		label: "±1000",
-		hint: "Tutto: earlier points of this turn are replaced by 1000. The leader loses 1000 once you bank.",
-		tuttoLabel: TUTTO,
+		shortHint: "Leader −1000",
+		hint: "Tutto: earlier points of this turn are replaced by 1000. A leader with 1000 or more loses 1000 once you bank.",
 		takesDice: false,
 		bonus: PLUS_MINUS_POINTS,
 	},
 	straight: {
 		label: "Straight",
+		shortHint: "1–6 = 2000",
 		hint: "Complete 1 to 6 for 2000 points. A straight counts as a tutto.",
-		tuttoLabel: "Straight completed (tutto)?",
 		takesDice: false,
 		bonus: STRAIGHT_POINTS,
 	},
 	cloverleaf: {
 		label: "Cloverleaf",
+		shortHint: "2 tuttos = win",
 		hint: "Two tuttos in a row win the game immediately.",
-		tuttoLabel: "Tutto reached twice in a row?",
 		takesDice: false,
 		bonus: 0,
 	},
@@ -147,13 +156,15 @@ export function isValidSubturn(subturn: Subturn): boolean {
 	);
 }
 
-// Takes 1000 from everyone in the lead. If the active player leads, alone or
-// tied, they never lose points themselves.
+// Takes 1000 from everyone in the lead, but only from a lead of at least 1000:
+// a smaller lead is left alone. If the active player leads, alone or tied,
+// they never lose points themselves.
 function deductLeaders(scores: Record<string, number>, activeId: string) {
 	const highest = Math.max(...Object.values(scores));
+	if (highest < PLUS_MINUS_POINTS) return;
 	for (const id of Object.keys(scores)) {
 		if (id !== activeId && scores[id] === highest) {
-			scores[id] = Math.max(0, highest - PLUS_MINUS_POINTS);
+			scores[id] = highest - PLUS_MINUS_POINTS;
 		}
 	}
 }
@@ -234,5 +245,93 @@ export function viewGame({ players, subturns }: Game): GameView {
 		finalRound,
 		winners,
 		wonByCloverleaf,
+	};
+}
+
+// The open turn of the active player, if they have continued at least once.
+function openTurn(view: GameView): Turn | null {
+	const last = view.turns.at(-1);
+	return last?.result === "open" ? last : null;
+}
+
+// Scores as they would be if the active player banked now, after the pending
+// subturn if there is one. Includes the plus/minus deductions.
+export function projectBank(
+	view: GameView,
+	pending?: Subturn,
+): Record<string, number> {
+	const earlier = openTurn(view)?.subturns ?? [];
+	const scored = pending
+		? [{ ...pending, action: "bank" as const }].map((s) => ({
+				...s,
+				gain: subturnGain(s),
+			}))
+		: [];
+	const turn: Turn = {
+		playerId: view.activePlayer.id,
+		subturns: [...earlier, ...scored],
+		carried: scored[0] ? carriedAfter(scored[0], view.carried) : view.carried,
+		result: "banked",
+		deltas: {},
+	};
+	const scores = { ...view.scores };
+	bankTurn(turn, scores);
+	return scores;
+}
+
+// Everyone with the highest score, or nobody while all are at zero.
+export function leaderIds(scores: Record<string, number>): string[] {
+	const highest = Math.max(...Object.values(scores));
+	if (highest <= 0) return [];
+	return Object.keys(scores).filter((id) => scores[id] === highest);
+}
+
+// Points to the best other player: positive when ahead, negative when behind.
+export function marginToLead(
+	scores: Record<string, number>,
+	playerId: string,
+): number {
+	const others = Object.entries(scores)
+		.filter(([id]) => id !== playerId)
+		.map(([, score]) => score);
+	return (scores[playerId] ?? 0) - Math.max(0, ...others);
+}
+
+// Next game with the same people: the second seat starts.
+export function rematchOrder<T>(players: T[]): T[] {
+	return [...players.slice(1), ...players.slice(0, 1)];
+}
+
+type Best = { playerId: string; value: number } | null;
+
+function best(values: Record<string, number>): Best {
+	let top: Best = null;
+	for (const [playerId, value] of Object.entries(values)) {
+		if (value > 0 && (!top || value > top.value)) top = { playerId, value };
+	}
+	return top;
+}
+
+// A few highlights for the game over screen, derived from the turns.
+export function gameStats(players: Player[], view: GameView): GameStats {
+	const zero = () => Object.fromEntries(players.map(({ id }) => [id, 0]));
+	const bestTurn = zero();
+	const tuttos = zero();
+	const nulls = zero();
+	const chain = zero();
+	for (const turn of view.turns) {
+		const id = turn.playerId;
+		if (turn.result === "banked") {
+			bestTurn[id] = Math.max(bestTurn[id]!, turn.deltas[id] ?? 0);
+		}
+		if (turn.result === "bust") nulls[id]! += 1;
+		tuttos[id]! += turn.subturns.filter((s) => s.tutto).length;
+		chain[id] = Math.max(chain[id]!, turn.subturns.length);
+	}
+	return {
+		bestTurn: best(bestTurn),
+		mostTuttos: best(tuttos),
+		mostNulls: best(nulls),
+		longestChain: best(chain),
 	};
 }

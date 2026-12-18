@@ -33,3 +33,10 @@ input:focus-visible {
 		@apply rounded-2xl bg-white shadow-sm;
 	}
 }
+
+@keyframes snack-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}

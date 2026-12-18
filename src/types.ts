@@ -52,3 +52,13 @@ export type GameView = {
 	winners: Player[];
 	wonByCloverleaf: boolean;
 };
+
+type Highlight = { playerId: string; value: number } | null;
+
+export type GameStats = {
+	bestTurn: Highlight;
+	mostTuttos: Highlight;
+	mostNulls: Highlight;
+	// Most cards drawn in one turn.
+	longestChain: Highlight;
+};
